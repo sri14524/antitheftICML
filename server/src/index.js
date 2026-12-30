@@ -73,7 +73,8 @@ function detectInputType(input) {
  */
 app.post('/api/scan', async (req, res, next) => {
   try {
-    const { input, type = 'auto', defaultCountry = 'US' } = req.body;
+    const { input, type = 'auto', defaultCountry = 'US', username } = req.body;
+    const user = typeof username === 'string' ? username.trim().slice(0, 50) : '';
     if (!input || typeof input !== 'string') {
       return res.status(400).json({ success: false, error: 'Please enter a target to scan.' });
     }
@@ -107,9 +108,9 @@ app.post('/api/scan', async (req, res, next) => {
       };
 
       await runQuery(
-        `INSERT INTO scans (id, input_value, input_type, trust_score, verdict, threat_category, signals_json, external_verdicts_json, metadata_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [scanRecord.id, scanRecord.input_value, scanRecord.input_type, scanRecord.trust_score, scanRecord.verdict, scanRecord.threat_category, scanRecord.signals_json, scanRecord.external_verdicts_json, scanRecord.metadata_json, timestamp]
+        `INSERT INTO scans (id, input_value, input_type, trust_score, verdict, threat_category, signals_json, external_verdicts_json, metadata_json, created_at, username)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [scanRecord.id, scanRecord.input_value, scanRecord.input_type, scanRecord.trust_score, scanRecord.verdict, scanRecord.threat_category, scanRecord.signals_json, scanRecord.external_verdicts_json, scanRecord.metadata_json, timestamp, user]
       );
 
       return res.json({
@@ -147,9 +148,9 @@ app.post('/api/scan', async (req, res, next) => {
       };
 
       await runQuery(
-        `INSERT INTO scans (id, input_value, input_type, trust_score, verdict, threat_category, signals_json, external_verdicts_json, metadata_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [scanRecord.id, scanRecord.input_value, scanRecord.input_type, scanRecord.trust_score, scanRecord.verdict, scanRecord.threat_category, scanRecord.signals_json, scanRecord.external_verdicts_json, scanRecord.metadata_json, timestamp]
+        `INSERT INTO scans (id, input_value, input_type, trust_score, verdict, threat_category, signals_json, external_verdicts_json, metadata_json, created_at, username)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [scanRecord.id, scanRecord.input_value, scanRecord.input_type, scanRecord.trust_score, scanRecord.verdict, scanRecord.threat_category, scanRecord.signals_json, scanRecord.external_verdicts_json, scanRecord.metadata_json, timestamp, user]
       );
 
       return res.json({
@@ -240,8 +241,8 @@ app.post('/api/scan', async (req, res, next) => {
 
     // Persist scan in SQLite
     await runQuery(
-      `INSERT INTO scans (id, input_value, input_type, trust_score, verdict, threat_category, signals_json, external_verdicts_json, metadata_json, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO scans (id, input_value, input_type, trust_score, verdict, threat_category, signals_json, external_verdicts_json, metadata_json, created_at, username)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         scanId,
         normalizedUrl,
@@ -253,6 +254,7 @@ app.post('/api/scan', async (req, res, next) => {
         JSON.stringify(externalVerdicts),
         JSON.stringify(metadata),
         timestamp,
+        user,
       ]
     );
 
