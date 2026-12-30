@@ -50,6 +50,9 @@ try {
         )
       `);
 
+      // Adds the column to databases created earlier; the error when it already exists is ignored
+      db.run('ALTER TABLE scans ADD COLUMN username TEXT', () => {});
+
       db.run(`
         CREATE TABLE IF NOT EXISTS engine_agreements (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -140,7 +143,8 @@ export const runQuery = (sql, params = []) => {
         signals_json: params[6],
         external_verdicts_json: params[7],
         metadata_json: params[8],
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        username: params[10]
       });
     } else if (sql.includes('INSERT INTO engine_agreements')) {
       inMemoryStore.agreements.push({
