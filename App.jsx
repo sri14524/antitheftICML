@@ -7,6 +7,8 @@ import TrustScoreCard from './components/TrustScoreCard';
 import EngineMatrix from './components/EngineMatrix';
 import DeepSignalsCard from './components/DeepSignalsCard';
 import ScanHistory from './components/ScanHistory';
+import ResultsTable from './components/ResultsTable';
+import { apiFetch } from './utils/api';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -29,35 +31,29 @@ export default function App() {
   const [scanResult, setScanResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [username, setUsername] = useState('');
 
   // Poll backend health & telemetry summary
   const fetchTelemetry = async () => {
     try {
       const [healthRes, summaryRes, agreeRes] = await Promise.allSettled([
-        fetch('/api/health'),
-        fetch('/api/stats/summary'),
-        fetch('/api/stats/agreement'),
+        apiFetch('/api/health'),
+        apiFetch('/api/stats/summary'),
+        apiFetch('/api/stats/agreement'),
       ]);
 
-      if (healthRes.status === 'fulfilled' && healthRes.value.ok) {
-        const healthData = await healthRes.value.json();
-        setBackendStatus(healthData.status === 'online' ? 'online' : 'error');
+      if (healthRes.status === 'fulfilled' && healthRes.value?.status === 'online') {
+        setBackendStatus('online');
       } else {
         setBackendStatus('offline');
       }
 
-      if (summaryRes.status === 'fulfilled' && summaryRes.value.ok) {
-        const summaryData = await summaryRes.value.json();
-        if (summaryData.success) {
-          setPlatformStats(summaryData.stats);
-        }
+      if (summaryRes.status === 'fulfilled' && summaryRes.value?.success) {
+        setPlatformStats(summaryRes.value.stats);
       }
 
-      if (agreeRes.status === 'fulfilled' && agreeRes.value.ok) {
-        const agreeData = await agreeRes.value.json();
-        if (agreeData.success) {
-          setAgreementStats(agreeData.stats);
-        }
+      if (agreeRes.status === 'fulfilled' && agreeRes.value?.success) {
+        setAgreementStats(agreeRes.value.stats);
       }
     } catch {
       setBackendStatus('offline');
@@ -76,15 +72,14 @@ export default function App() {
     setErrorMsg(null);
 
     try {
-      const res = await fetch('/api/scan', {
+      const data = await apiFetch('/api/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input, type, defaultCountry }),
+        body: JSON.stringify({ input, type, defaultCountry, username }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to complete threat analysis scan.');
+      if (!data?.success) {
+        throw new Error(data?.error || 'Failed to complete threat analysis scan.');
       }
 
       // Normalize scan dossier structure
@@ -213,6 +208,13 @@ export default function App() {
         {activeTab === 'scanner' && (
           <>
             {/* Input Hub */}
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Your username"
+              maxLength={50}
+              className="mb-3 w-full sm:w-64 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-sm"
+            />
             <ScanInput onScan={handleScan} isScanning={isScanning} />
 
             {/* Live Scan Results / Dossier */}
@@ -260,10 +262,13 @@ export default function App() {
 
         {/* History View Tab */}
         {activeTab === 'history' && (
-          <ScanHistory
-            onSelectScan={handleSelectHistoricalScan}
-            onHistoryUpdated={fetchTelemetry}
-          />
+          <>
+            <ResultsTable />
+            <ScanHistory
+              onSelectScan={handleSelectHistoricalScan}
+              onHistoryUpdated={fetchTelemetry}
+            />
+          </>
         )}
       </main>
 
