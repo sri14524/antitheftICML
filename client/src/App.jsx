@@ -7,6 +7,7 @@ import TrustScoreCard from './components/TrustScoreCard';
 import EngineMatrix from './components/EngineMatrix';
 import DeepSignalsCard from './components/DeepSignalsCard';
 import ScanHistory from './components/ScanHistory';
+import ResultsTable from './components/ResultsTable';
 import { apiFetch } from './utils/api';
 import {
   ShieldAlert,
@@ -30,6 +31,7 @@ export default function App() {
   const [scanResult, setScanResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [username, setUsername] = useState('');
 
   // Poll backend health & telemetry summary
   const fetchTelemetry = async () => {
@@ -73,7 +75,7 @@ export default function App() {
       const data = await apiFetch('/api/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input, type, defaultCountry }),
+        body: JSON.stringify({ input, type, defaultCountry, username }),
       });
 
       if (!data?.success) {
@@ -206,6 +208,13 @@ export default function App() {
         {activeTab === 'scanner' && (
           <>
             {/* Input Hub */}
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Your username"
+              maxLength={50}
+              className="mb-3 w-full sm:w-64 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-sm"
+            />
             <ScanInput onScan={handleScan} isScanning={isScanning} />
 
             {/* Live Scan Results / Dossier */}
@@ -253,10 +262,13 @@ export default function App() {
 
         {/* History View Tab */}
         {activeTab === 'history' && (
-          <ScanHistory
-            onSelectScan={handleSelectHistoricalScan}
-            onHistoryUpdated={fetchTelemetry}
-          />
+          <>
+            <ResultsTable />
+            <ScanHistory
+              onSelectScan={handleSelectHistoricalScan}
+              onHistoryUpdated={fetchTelemetry}
+            />
+          </>
         )}
       </main>
 
